@@ -7,8 +7,9 @@ def list_calendars(service) -> dict[str, str]:
     return {item["summary"]: item["id"] for item in result.get("items", [])}
 
 
-def get_calendar_id(service, name: str) -> str:
-    calendars = list_calendars(service)
+def get_calendar_id(service, name: str, calendars: dict[str, str] | None = None) -> str:
+    if calendars is None:
+        calendars = list_calendars(service)
     for summary, cal_id in calendars.items():
         if name in summary or summary in name:
             return cal_id
@@ -20,7 +21,25 @@ def get_calendar_id(service, name: str) -> str:
     sys.exit(1)
 
 
-def fetch_events(service, calendar_id: str, start: str, end: str) -> list[dict]:
+def fetch_events_from_calendars(service, names: list[str], start: str, end: str) -> list[dict]:
+    calendars = list_calendars(service)
+    all_events: list[dict] = []
+    for name in names:
+        cal_id = get_calendar_id(service, name, calendars)
+        events = _fetch_events(service, cal_id, start, end)
+        print(f"  '{name}': {len(events)} 件")
+        all_events.extend(events)
+
+    all_events.sort(key=_event_sort_key)
+    return all_events
+
+
+def _event_sort_key(event: dict) -> str:
+    start = event.get("start", {})
+    return start.get("dateTime") or start.get("date") or ""
+
+
+def _fetch_events(service, calendar_id: str, start: str, end: str) -> list[dict]:
     start_dt = datetime.fromisoformat(start).replace(tzinfo=timezone.utc).isoformat()
     end_dt = datetime.fromisoformat(end).replace(hour=23, minute=59, second=59, tzinfo=timezone.utc).isoformat()
 

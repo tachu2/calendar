@@ -1,7 +1,10 @@
-.PHONY: run setup config
+.PHONY: run setup config list-calendars
 
 run:
 	uv run python src/main.py
+
+list-calendars:
+	uv run python src/main.py --list-calendars
 
 setup:
 	uv sync
