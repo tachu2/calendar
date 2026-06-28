@@ -3,3 +3,4 @@ config.env
 token.json
 output/
 .venv/
+schedule.txt
